@@ -31,6 +31,21 @@ Code in `http-frametrace-backend` and `http-frametrace-frontend` implements this
 ## Specification Structure
 
 ```text
+.claude/
+├── agents/
+│   └── spec-compliance-reviewer.md
+├── rules/
+│   ├── source-of-truth.md
+│   ├── spec-change.md
+│   ├── cross-repo-boundary.md
+│   ├── missing-facts.md
+│   ├── contract-and-data-mapping.md
+│   └── response-format.md
+└── skills/
+    ├── spec-audit/SKILL.md
+    ├── spec-change/SKILL.md
+    ├── spec-scaffold/SKILL.md
+    └── spec-trace/SKILL.md
 docs/
 ├── index.md
 ├── glossary.md
@@ -41,9 +56,7 @@ docs/
 ├── architecture/
 ├── engineering/
 ├── traceability/
-├── templates/
-├── skills/
-└── archive/
+└── templates/
 ```
 
 ## Contribution Workflow
@@ -65,3 +78,4 @@ See [CLAUDE.md](CLAUDE.md) and `.claude/rules/` for the required rules governing
 - [Glossary](docs/glossary.md)
 - [Templates](docs/templates/index.md)
 - [Skills](.claude/skills/)
+- [Agents](.claude/agents/)
