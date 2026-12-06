@@ -1,0 +1,354 @@
+openapi: 3.1.0
+info:
+  title: http-frametrace API
+  version: 1.0.0
+  description: |
+    Canonical REST API for http-frametrace.
+    Educational simulation platform for HTTP/2 and HTTP/3 protocol behavior.
+    See docs/contracts/policy.md for contract rules.
+servers:
+  - url: /api/v1
+security:
+  - cookieSession: []
+tags:
+  - name: auth
+  - name: scenarios
+  - name: runs
+paths:
+  /auth/login/{provider}:
+    get:
+      tags: [auth]
+      summary: Start OIDC login
+      operationId: startOidcLogin
+      security: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema: { type: string, enum: [google, github] }
+        - name: return_to
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        '302':
+          description: Redirect to OIDC provider.
+  /auth/callback/{provider}:
+    get:
+      tags: [auth]
+      summary: OIDC callback
+      operationId: oidcCallback
+      security: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema: { type: string, enum: [google, github] }
+        - name: code
+          in: query
+          required: true
+          schema: { type: string }
+        - name: state
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '302':
+          description: Redirect to workspace on success.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Logout current session
+      operationId: logout
+      responses:
+        '204':
+          description: Session invalidated.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me:
+    get:
+      tags: [auth]
+      summary: Get current user
+      operationId: getMe
+      responses:
+        '200':
+          description: Current user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /scenarios:
+    get:
+      tags: [scenarios]
+      summary: List saved scenarios
+      operationId: listScenarios
+      responses:
+        '200':
+          description: Saved scenarios.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/SavedScenario' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [scenarios]
+      summary: Save scenario configuration
+      operationId: createScenario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SavedScenarioInput' }
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedScenario' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /scenarios/{scenarioId}:
+    parameters:
+      - name: scenarioId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [scenarios]
+      summary: Get saved scenario
+      operationId: getScenario
+      responses:
+        '200':
+          description: Scenario.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedScenario' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [scenarios]
+      summary: Update/rename saved scenario
+      operationId: updateScenario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SavedScenarioInput' }
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedScenario' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [scenarios]
+      summary: Delete saved scenario
+      operationId: deleteScenario
+      responses:
+        '204': { description: Deleted. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /runs:
+    post:
+      tags: [runs]
+      summary: Submit simulation run
+      operationId: createRun
+      description: Creates a run for the authenticated user. Enforces one active run per user and global capacity.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateRunRequest' }
+      responses:
+        '201':
+          description: Run created (queued or running).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SimulationRun' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /runs/current:
+    get:
+      tags: [runs]
+      summary: Get current active/recent run for user
+      operationId: getCurrentRun
+      description: Returns the user's active run, or the latest terminal run if still transiently available. Returns 204 when none.
+      responses:
+        '200':
+          description: Current run.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SimulationRun' }
+        '204': { description: No current run. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /runs/{runId}:
+    get:
+      tags: [runs]
+      summary: Get run status
+      operationId: getRun
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Run.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SimulationRun' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /runs/{runId}/cancel:
+    post:
+      tags: [runs]
+      summary: Cancel queued run
+      operationId: cancelRun
+      description: Cancels a queued run. Allowed only before processing/running has started.
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Cancelled run.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SimulationRun' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /runs/{runId}/result:
+    get:
+      tags: [runs]
+      summary: Get completed run result
+      operationId: getRunResult
+      description: Returns normalized timeline and metrics for a completed run owned by the user. Available transiently after completion.
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Run result.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SimulationResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+components:
+  securitySchemes:
+    cookieSession:
+      type: apiKey
+      in: cookie
+      name: httpframetrace_session
+  responses:
+    BadRequest:
+      description: Validation error.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Unauthorized:
+      description: Authentication required.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NotFound:
+      description: Resource not found.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Conflict:
+      description: State conflict.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    TooManyRequests:
+      description: Queue full or rate limit.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            request_id: { type: string }
+            details:
+              type: array
+              items:
+                type: object
+                required: [field, message]
+                properties:
+                  field: { type: string }
+                  message: { type: string }
+    User:
+      type: object
+      required: [id, name, email]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string, format: email }
+        avatar_url: { type: [string, 'null'], format: uri }
+        provider: { type: string, enum: [google, github] }
+    SimulationConfig:
+      $ref: './schemas/simulation-config.schema.json'
+    SavedScenarioInput:
+      type: object
+      required: [name, config]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        config: { $ref: '#/components/schemas/SimulationConfig' }
+    SavedScenario:
+      type: object
+      required: [id, owner_user_id, name, config, created_at, updated_at]
+      properties:
+        id: { type: string }
+        owner_user_id: { type: string }
+        name: { type: string }
+        config: { $ref: '#/components/schemas/SimulationConfig' }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    CreateRunRequest:
+      type: object
+      required: [config]
+      properties:
+        config: { $ref: '#/components/schemas/SimulationConfig' }
+        idempotency_key: { type: string, maxLength: 128 }
+    SimulationRun:
+      $ref: './schemas/simulation-run.schema.json'
+    TimelineEvent:
+      $ref: './schemas/timeline-event.schema.json'
+    MetricSummary:
+      $ref: './schemas/metric-summary.schema.json'
+    SimulationResult:
+      type: object
+      required: [run, timeline, metrics]
+      properties:
+        run: { $ref: '#/components/schemas/SimulationRun' }
+        timeline:
+          type: array
+          items: { $ref: '#/components/schemas/TimelineEvent' }
+        metrics: { $ref: '#/components/schemas/MetricSummary' }
