@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://http-frametrace.local/schemas/export-bundle.schema.json",
+  "title": "ExportBundle",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "kind",
+    "exported_at",
+    "config"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "scenario_config",
+        "simulation_result"
+      ]
+    },
+    "exported_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "config": {
+      "$ref": "simulation-config.schema.json"
+    },
+    "run": {
+      "$ref": "simulation-run.schema.json"
+    },
+    "timeline": {
+      "type": "array",
+      "items": {
+        "$ref": "timeline-event.schema.json"
+      }
+    },
+    "metrics": {
+      "$ref": "metric-summary.schema.json"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "simulation_result"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "run",
+          "timeline",
+          "metrics"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "scenario_config"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "run"
+              ]
+            },
+            {
+              "required": [
+                "timeline"
+              ]
+            },
+            {
+              "required": [
+                "metrics"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

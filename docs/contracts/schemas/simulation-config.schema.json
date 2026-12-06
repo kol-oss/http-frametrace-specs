@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://http-frametrace.local/schemas/simulation-config.schema.json",
+  "title": "SimulationConfig",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "name",
+    "protocol",
+    "duration_seconds",
+    "start_mode",
+    "clients",
+    "network"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "protocol": {
+      "type": "string",
+      "enum": [
+        "http2",
+        "http3"
+      ]
+    },
+    "duration_seconds": {
+      "type": "integer",
+      "minimum": 15,
+      "maximum": 30,
+      "default": 15
+    },
+    "start_mode": {
+      "type": "string",
+      "enum": [
+        "burst",
+        "ramp_up"
+      ]
+    },
+    "clients": {
+      "type": "array",
+      "minItems": 96,
+      "maxItems": 96,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slot",
+          "type"
+        ],
+        "properties": {
+          "slot": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 96
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "light_api_poller",
+              "media_streamer",
+              "parallel_burst",
+              "heavy_payload",
+              "not_active"
+            ]
+          }
+        }
+      }
+    },
+    "network": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "latency_ms",
+        "jitter_ms",
+        "loss_percent",
+        "bandwidth_mbps"
+      ],
+      "properties": {
+        "latency_ms": {
+          "type": "integer",
+          "enum": [
+            0,
+            30,
+            100
+          ]
+        },
+        "jitter_ms": {
+          "type": "integer",
+          "enum": [
+            0,
+            10,
+            50
+          ]
+        },
+        "loss_percent": {
+          "type": "number",
+          "enum": [
+            0,
+            1,
+            5,
+            10
+          ]
+        },
+        "bandwidth_mbps": {
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "none"
+              ]
+            },
+            {
+              "type": "integer",
+              "enum": [
+                1,
+                10,
+                50
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}
