@@ -1,0 +1,16 @@
+## Spec Change Proposal
+- Change ID: <SC-YYYYMMDD-<slug> or TBD>
+- Requested change:
+- Reason:
+- Current state:
+- Proposed state:
+- Affected spec IDs:
+- Affected files:
+- Impacted areas:
+- Contract impact:
+- Data mapping impact:
+- Runtime repos/modules to change:
+- Tests/checks to add or update:
+- Risks and compatibility:
+- Open questions:
+- Decision / next action:
